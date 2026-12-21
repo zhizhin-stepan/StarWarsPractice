@@ -5,4 +5,8 @@
         name="profile_photos"
         path="profile_photos/" />
 
+    <external-path
+        name="downloads"
+        path="Download/" />
+
 </paths>

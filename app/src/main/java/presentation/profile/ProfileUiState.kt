@@ -7,5 +7,9 @@ data class ProfileUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+
+    // Состояние загрузки резюме
+    val downloadId: Long? = null,
+    val downloadUrl: String? = null
 )
