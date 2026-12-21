@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zhizhin.starwarspractice.domain.model.UserProfile
-import com.zhizhin.starwarspractice.domain.repository.ProfileRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -15,7 +14,7 @@ private val Context.profileDataStore by preferencesDataStore(
 
 class ProfileDataStore(
     private val context: Context
-) : ProfileRepository {
+) : ProfileLocalSource {
 
     private companion object {
         val FULL_NAME_KEY = stringPreferencesKey("full_name")

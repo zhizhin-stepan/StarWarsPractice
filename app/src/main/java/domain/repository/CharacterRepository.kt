@@ -8,4 +8,6 @@ interface CharacterRepository {
         page: Int = 1,
         search: String = ""
     ): List<Character>
+
+    suspend fun getCharacterById(id: Int): Character
 }

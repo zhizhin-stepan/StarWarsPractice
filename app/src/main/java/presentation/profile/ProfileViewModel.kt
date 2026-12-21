@@ -2,9 +2,8 @@ package com.zhizhin.starwarspractice.presentation.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.zhizhin.starwarspractice.domain.model.UserProfile
+import com.zhizhin.starwarspractice.data.download.ResumeDownloader
 import com.zhizhin.starwarspractice.domain.usecase.GetProfileUseCase
-import com.zhizhin.starwarspractice.domain.usecase.SaveProfileUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +12,7 @@ import kotlinx.coroutines.launch
 
 class ProfileViewModel(
     private val getProfileUseCase: GetProfileUseCase,
-    private val saveProfileUseCase: SaveProfileUseCase
+    private val resumeDownloader: ResumeDownloader
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -46,66 +45,35 @@ class ProfileViewModel(
         }
     }
 
-    fun onFullNameChange(value: String) {
-        _uiState.value = _uiState.value.copy(
-            fullName = value,
-            saved = false,
-            error = null
-        )
-    }
+    fun downloadResume(url: String) {
+        if (url.isBlank()) return
 
-    fun onAvatarUriChange(value: String?) {
-        _uiState.value = _uiState.value.copy(
-            avatarUri = value,
-            saved = false,
-            error = null
-        )
-    }
+        try {
+            val downloadId = resumeDownloader.download(url)
 
-    fun onResumeUrlChange(value: String) {
-        _uiState.value = _uiState.value.copy(
-            resumeUrl = value,
-            saved = false,
-            error = null
-        )
-    }
-
-    fun saveProfile(onSaved: () -> Unit) {
-        val currentState = _uiState.value
-
-        viewModelScope.launch {
-            _uiState.value = currentState.copy(
-                isSaving = true,
-                saved = false,
+            _uiState.value = _uiState.value.copy(
+                downloadId = downloadId,
+                downloadUrl = url.trim(),
                 error = null
             )
-
-            try {
-                val profile = UserProfile(
-                    fullName = currentState.fullName.trim(),
-                    avatarUri = currentState.avatarUri,
-                    resumeUrl = currentState.resumeUrl.trim()
-                )
-
-                saveProfileUseCase(profile)
-
-                _uiState.value = _uiState.value.copy(
-                    fullName = profile.fullName,
-                    resumeUrl = profile.resumeUrl,
-                    isSaving = false,
-                    saved = true,
-                    error = null
-                )
-
-                onSaved()
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (_: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isSaving = false,
-                    error = "Не удалось сохранить профиль."
-                )
-            }
+        } catch (exception: Exception) {
+            _uiState.value = _uiState.value.copy(
+                error = exception.message
+                    ?: "Не удалось начать загрузку резюме."
+            )
         }
+    }
+
+    fun clearDownloadState() {
+        _uiState.value = _uiState.value.copy(
+            downloadId = null,
+            downloadUrl = null
+        )
+    }
+
+    fun clearError() {
+        _uiState.value = _uiState.value.copy(
+            error = null
+        )
     }
 }

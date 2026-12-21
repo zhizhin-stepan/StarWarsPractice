@@ -23,15 +23,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun ProfileScreen(
-    viewModel: ProfileViewModel,
-    onEditClick: () -> Unit,
-    onResumeClick: (String) -> Unit
+    onEditClick: () -> Unit
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val viewModel: ProfileViewModel = koinViewModel()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ObserveResumeDownload(viewModel)
 
     Column(
         modifier = Modifier
@@ -83,9 +86,7 @@ fun ProfileScreen(
 
         Button(
             onClick = {
-                if (state.resumeUrl.isNotBlank()) {
-                    onResumeClick(state.resumeUrl)
-                }
+                viewModel.downloadResume(state.resumeUrl)
             },
             enabled = state.resumeUrl.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
@@ -102,10 +103,10 @@ fun ProfileScreen(
             Text("Редактировать профиль")
         }
 
-        state.error?.let {
+        state.error?.let { error ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = it,
+                text = error,
                 color = MaterialTheme.colorScheme.error
             )
         }

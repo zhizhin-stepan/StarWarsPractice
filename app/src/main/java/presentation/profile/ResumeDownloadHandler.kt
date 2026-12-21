@@ -9,33 +9,25 @@ import android.content.IntentFilter
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.zhizhin.starwarspractice.data.download.ResumeDownloader
+import org.koin.compose.koinInject
 
 @Composable
-fun rememberResumeDownloadHandler(): (String) -> Unit {
+fun ObserveResumeDownload(
+    viewModel: ProfileViewModel
+) {
     val context = LocalContext.current
+    val downloader: ResumeDownloader = koinInject()
 
-    val downloader = remember(context) {
-        ResumeDownloader(context)
-    }
+    val state by viewModel.uiState.collectAsState()
+    val currentState by rememberUpdatedState(state)
 
-    var pendingDownloadId by remember {
-        mutableStateOf<Long?>(null)
-    }
-
-    var pendingDownloadUrl by remember {
-        mutableStateOf<String?>(null)
-    }
-
-    // Получаем уведомление системы о завершении загрузки.
-    DisposableEffect(context, downloader) {
-
+    DisposableEffect(context, downloader, viewModel) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(
                 receiverContext: Context,
@@ -50,21 +42,24 @@ fun rememberResumeDownloadHandler(): (String) -> Unit {
                     -1L
                 )
 
-                if (completedId != pendingDownloadId) {
+                val downloadState = currentState
+
+                if (completedId != downloadState.downloadId) {
                     return
                 }
-
-                val url = pendingDownloadUrl
 
                 if (downloader.isSuccessful(completedId)) {
                     val documentUri =
                         downloader.getDownloadedUri(completedId)
 
-                    if (documentUri != null && url != null) {
-                        val mimeType = downloader.getMimeType(url)
+                    val url = downloadState.downloadUrl
 
+                    if (documentUri != null && url != null) {
                         val openIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(documentUri, mimeType)
+                            setDataAndType(
+                                documentUri,
+                                downloader.getMimeType(url)
+                            )
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
 
@@ -97,8 +92,7 @@ fun rememberResumeDownloadHandler(): (String) -> Unit {
                     ).show()
                 }
 
-                pendingDownloadId = null
-                pendingDownloadUrl = null
+                viewModel.clearDownloadState()
             }
         }
 
@@ -111,30 +105,6 @@ fun rememberResumeDownloadHandler(): (String) -> Unit {
 
         onDispose {
             context.unregisterReceiver(receiver)
-        }
-    }
-
-    return remember(context, downloader) {
-        { url: String ->
-            try {
-                val downloadId = downloader.download(url)
-
-                pendingDownloadId = downloadId
-                pendingDownloadUrl = url.trim()
-
-                Toast.makeText(
-                    context,
-                    "Резюме загружается. Дождитесь завершения загрузки.",
-                    Toast.LENGTH_LONG
-                ).show()
-
-            } catch (exception: Exception) {
-                Toast.makeText(
-                    context,
-                    exception.message ?: "Не удалось начать загрузку.",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
         }
     }
 }

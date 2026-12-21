@@ -20,25 +20,23 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.zhizhin.starwarspractice.domain.model.Character
 import com.zhizhin.starwarspractice.presentation.characters.CharactersViewModel
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun CharactersListScreen(
-    viewModel: CharactersViewModel,
-    onCharacterClick: (Int) -> Unit,
-    favoriteIds: Set<Int> = emptySet(),
-    onFavoriteClick: (Character) -> Unit = {}
+    onCharacterClick: (Int) -> Unit
 ) {
+    val viewModel: CharactersViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsState()
 
     var searchText by remember {
@@ -115,56 +113,45 @@ fun CharactersListScreen(
                         items = state.characters,
                         key = { it.id }
                     ) { character ->
-                        CharacterCard(
-                            character = character,
-                            isFavorite = character.id in favoriteIds,
-                            onClick = {
-                                onCharacterClick(character.id)
-                            },
-                            onFavoriteClick = {
-                                onFavoriteClick(character)
+                        Card(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            onCharacterClick(character.id)
+                                        }
+                                        .padding(end = 8.dp)
+                                ) {
+                                    Text(
+                                        text = character.name,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+
+                                    Text(character.heightText)
+                                    Text(character.genderText)
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        viewModel.toggleFavorite(character.id)
+                                    }
+                                ) {
+                                    Text(
+                                        if (character.id in state.favoriteIds) "★" else "☆"
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CharacterCard(
-    character: Character,
-    isFavorite: Boolean,
-    onClick: () -> Unit,
-    onFavoriteClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onClick)
-                    .padding(end = 8.dp)
-            ) {
-                Text(
-                    text = character.name,
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Text("Рост: ${character.height} см")
-                Text("Пол: ${character.gender}")
-            }
-
-            OutlinedButton(onClick = onFavoriteClick) {
-                Text(if (isFavorite) "★" else "☆")
             }
         }
     }

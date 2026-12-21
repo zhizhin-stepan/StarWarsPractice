@@ -1,9 +1,9 @@
 package com.zhizhin.starwarspractice.presentation.characters
 
-import com.zhizhin.starwarspractice.domain.model.Character
-
 data class CharactersUiState(
-    val characters: List<Character> = emptyList(),
+    val characters: List<CharacterListItemUiModel> = emptyList(),
+    val favoriteIds: Set<Int> = emptySet(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val searchQuery: String = ""
 )
