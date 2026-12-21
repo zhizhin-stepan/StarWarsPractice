@@ -11,8 +11,32 @@ import com.zhizhin.starwarspractice.presentation.settings.FilterBadgeCache
 import com.zhizhin.starwarspractice.presentation.settings.FilterSettingsViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import com.zhizhin.starwarspractice.data.local.ProfileDataStore
+import com.zhizhin.starwarspractice.domain.repository.ProfileRepository
+import com.zhizhin.starwarspractice.domain.usecase.GetProfileUseCase
+import com.zhizhin.starwarspractice.domain.usecase.SaveProfileUseCase
+import com.zhizhin.starwarspractice.presentation.profile.ProfileViewModel
 
 val appModule = module {
+
+    single<ProfileRepository> {
+        ProfileDataStore(get())
+    }
+
+    single {
+        GetProfileUseCase(get())
+    }
+
+    single {
+        SaveProfileUseCase(get())
+    }
+
+    viewModel {
+        ProfileViewModel(
+            getProfileUseCase = get(),
+            saveProfileUseCase = get()
+        )
+    }
 
     single<FilterSettingsRepository> {
         FilterSettingsDataStore(get())

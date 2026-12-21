@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import android.util.Log
 
 class CharactersViewModel(
     private val getCharactersUseCase: GetCharactersUseCase
@@ -55,9 +56,15 @@ class CharactersViewModel(
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
+                Log.e(
+                    "CharactersViewModel",
+                    "Ошибка загрузки персонажей из SWAPI",
+                    exception
+                )
+
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    error = "Не удалось загрузить персонажей. Проверьте подключение к интернету."
+                    error = "Ошибка: ${exception.javaClass.simpleName}: ${exception.message}"
                 )
             }
         }
